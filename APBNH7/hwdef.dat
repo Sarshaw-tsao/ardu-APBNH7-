@@ -1,0 +1,101 @@
+# hw definition file for processing by chibios_hwdef.py
+# for APBNH7 hardware
+# ArduPilot 4.5.4 (user wrote "4.54" - interpreted as 4.5.4, not yet confirmed)
+# MCU: STM32H743
+# IMU1: BMI270 on SPI2, CS PD5
+# IMU2: BMI270 on SPI3, CS PA15
+# BARO: BMP581 on I2C2, address 0x47
+# COMPASS: IST8310 on I2C2, address 0x0E (default)
+#
+# WARNING - DEFAULT PINS, MUST VERIFY AGAINST SCHEMATIC:
+# SPI2 SCK/MISO/MOSI, SPI3 SCK/MISO/MOSI, and I2C2 SCL/SDA below
+# use the most common STM32H743 pinout. They were NOT given by the
+# user. If your schematic uses different pins, change only those
+# lines. Do not fly until the IMU / BARO / COMPASS probe in Mission
+# Planner / MAVLink.
+#
+# SCOPE - MINIMAL SENSOR-ONLY hwdef:
+# This file covers MCU + the 4 sensors above only. UARTs (except USB),
+# PWM outputs, battery sensing, LEDs, buzzer, SD card, CAN and OSD
+# are intentionally NOT included - they were not specified.
+# Add them later once pins are known, otherwise the board will build
+# but will not be flyable as-is.
+
+# MCU class and specific type
+MCU STM32H7xx STM32H743xx
+
+# board ID. See Tools/AP_Bootloader/board_types.txt
+# TODO: replace 9999 with a real unused ID from board_types.txt.
+# Do not ship with 9999.
+APJ_BOARD_ID 9999
+
+# crystal frequency, setup to use external oscillator
+# TODO: confirm - 8MHz is the most common H743 crystal.
+# If your board uses a different crystal, change this line.
+OSCILLATOR_HZ 8000000
+MCU_CLOCKRATE_MHZ 480
+FLASH_SIZE_KB 2048
+
+# ChibiOS system timer
+STM32_ST_USE_TIMER 2
+define CH_CFG_ST_RESOLUTION 16
+
+# leave 128k for bootloader
+FLASH_RESERVE_START_KB 128
+# use page 14 for flash storage (H743 has 16 pages of 128k each)
+STORAGE_FLASH_PAGE 14
+define HAL_STORAGE_SIZE 16384
+
+# order of I2C buses - only I2C2 is defined, so it is bus 0
+# in BARO / COMPASS lines below (I2C:0:...)
+I2C_ORDER I2C2
+
+# order of UARTs (and USB) - USB only for now, UART pins are TODO
+SERIAL_ORDER OTG1
+
+# USB
+PA11 OTG_FS_DM OTG1
+PA12 OTG_FS_DP OTG1
+
+# SPI2 - IMU1 BMI270
+# TODO VERIFY: SCK/MISO/MOSI pins below are defaults, CS is as given.
+PB13 SPI2_SCK SPI2
+PB14 SPI2_MISO SPI2
+PB15 SPI2_MOSI SPI2
+PD5 BMI270_1_CS CS
+
+# SPI3 - IMU2 BMI270
+# TODO VERIFY: SCK/MISO/MOSI pins below are defaults, CS is as given.
+PB3 SPI3_SCK SPI3
+PB4 SPI3_MISO SPI3
+PB5 SPI3_MOSI SPI3
+PA15 BMI270_2_CS CS
+
+# I2C2 - BARO + COMPASS
+# TODO VERIFY: SCL/SDA pins below are defaults.
+PB10 I2C2_SCL I2C2
+PB11 I2C2_SDA I2C2
+
+# SPI devices
+# BMI270: MODE3, 1MHz probe / 10MHz max, per ArduPilot examples
+SPIDEV bmi270_1 SPI2 DEVID1 BMI270_1_CS MODE3 1*MHZ 10*MHZ
+SPIDEV bmi270_2 SPI3 DEVID1 BMI270_2_CS MODE3 1*MHZ 10*MHZ
+DMA_NOSHARE SPI2* SPI3*
+
+# IMUs - rotation is ROTATION_NONE as a placeholder.
+# TODO: set to the real mounting rotation of each BMI270.
+IMU BMI270 SPI:bmi270_1 ROTATION_NONE
+IMU BMI270 SPI:bmi270_2 ROTATION_NONE
+define HAL_DEFAULT_INS_FAST_SAMPLE 1
+
+# BARO - BMP581 on I2C2 (bus 0), address 0x47 as given
+BARO BMP581 I2C:0:0x47
+
+# COMPASS - IST8310 on I2C2 (bus 0), address 0x0E (IST8310 default)
+# No "true" flag = treated as internal. If this IST8310 is an
+# external GPS/compass module, change to:
+# COMPASS IST8310 I2C:0:0x0E true ROTATION_NONE
+COMPASS IST8310 I2C:0:0x0E ROTATION_NONE
+
+# I2C2 is the internal bus for these onboard sensors
+define HAL_I2C_INTERNAL_MASK 1
